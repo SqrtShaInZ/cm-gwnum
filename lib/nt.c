@@ -360,59 +360,6 @@ unsigned int cm_nt_mpz_tonelli_generator (mpz_ptr q, mpz_ptr z, mpz_srcptr p)
 
 /*****************************************************************************/
 
-void cm_nt_mpz_tonelli_with_generator_unnormalized (mpz_ptr root, mpz_srcptr a,
-   mpz_srcptr p, unsigned int e, mpz_srcptr q, mpz_srcptr z)
-{
-   mpz_t a_local, y, x, b, tmp;
-   unsigned long int r, m;
-
-   if (mpz_sgn (a) == 0) {
-      mpz_set_ui (root, 0ul);
-      return;
-   }
-   mpz_init_set (a_local, a);
-   mpz_mod (a_local, a_local, p);
-   mpz_init (y); mpz_init (x); mpz_init (b); mpz_init (tmp);
-   if (e == 1) {
-      mpz_add_ui (tmp, p, 1ul);
-      mpz_tdiv_q_2exp (tmp, tmp, 2ul);
-      cm_nt_powmod (x, a_local, tmp, p);
-   }
-   else {
-      mpz_set (y, z); r = e;
-      mpz_sub_ui (tmp, q, 1ul);
-      mpz_tdiv_q_2exp (tmp, tmp, 1ul);
-      cm_nt_powmod (x, a_local, tmp, p);
-      mpz_mul (b, x, x); mpz_mod (b, b, p);
-      mpz_mul (b, b, a_local); mpz_mod (b, b, p);
-      mpz_mul (x, x, a_local); mpz_mod (x, x, p);
-      while (mpz_cmp_ui (b, 1) != 0) {
-         m = 1;
-         mpz_mul (tmp, b, b); mpz_mod (tmp, tmp, p);
-         while (m < r && mpz_cmp_ui (tmp, 1) != 0) {
-            m++; mpz_mul (tmp, tmp, tmp); mpz_mod (tmp, tmp, p);
-         }
-         if (m == r) {
-            mpz_set_ui (root, 0ul);
-            mpz_clear (a_local); mpz_clear (y); mpz_clear (x);
-            mpz_clear (b); mpz_clear (tmp);
-            return;
-         }
-         mpz_set (tmp, y);
-         for (unsigned long i = 0; i < r - m - 1; i++) {
-            mpz_mul (tmp, tmp, tmp); mpz_mod (tmp, tmp, p);
-         }
-         mpz_mul (y, tmp, tmp); mpz_mod (y, y, p);
-         r = m;
-         mpz_mul (x, x, tmp); mpz_mod (x, x, p);
-         mpz_mul (b, b, y); mpz_mod (b, b, p);
-      }
-   }
-   mpz_set (root, x);
-   mpz_clear (a_local); mpz_clear (y); mpz_clear (x);
-   mpz_clear (b); mpz_clear (tmp);
-}
-
 static void cm_nt_mpz_tonelli_with_generator_internal (mpz_ptr root,
    mpz_srcptr a, mpz_srcptr p, unsigned int e, mpz_srcptr q, mpz_srcptr z,
    gwhandle *gwdata)
@@ -499,7 +446,19 @@ void cm_nt_mpz_tonelli (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
 
 /*****************************************************************************/
 
-bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
+static void cm_nt_powmod_with_gw (gwhandle *gwdata, mpz_ptr res,
+   mpz_srcptr base, mpz_srcptr power, mpz_srcptr p)
+{
+   if (gwdata != NULL)
+      cm_gw_powm (gwdata, res, base, power, p);
+   else
+      mpz_powm (res, base, power, p);
+}
+
+/*****************************************************************************/
+
+bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, gwhandle *gwdata,
+   mpz_srcptr p)
    /* Compute a cube root modulo the prime p using the
       Adleman-Manders-Miller algorithm. Return false if a is not a cube. */
 {
@@ -528,7 +487,7 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
       mpz_mul_2exp (exponent, p, 1);
       mpz_sub_ui (exponent, exponent, 1);
       mpz_divexact_ui (exponent, exponent, 3);
-      mpz_powm (root, a_local, exponent, p);
+      cm_nt_powmod_with_gw (gwdata, root, a_local, exponent, p);
       success = true;
       goto cleanup;
    }
@@ -541,7 +500,7 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
       mpz_mul_2exp (exponent, p, 1);
       mpz_add_ui (exponent, exponent, 1);
       mpz_divexact_ui (exponent, exponent, 9);
-      mpz_powm (root, a_local, exponent, p);
+      cm_nt_powmod_with_gw (gwdata, root, a_local, exponent, p);
       mpz_powm_ui (check, root, 3, p);
       success = (mpz_cmp (check, a_local) == 0);
       goto cleanup;
@@ -549,7 +508,7 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
    if (mpz_fdiv_ui (p, 9) == 7) {
       mpz_add_ui (exponent, p, 2);
       mpz_divexact_ui (exponent, exponent, 9);
-      mpz_powm (root, a_local, exponent, p);
+      cm_nt_powmod_with_gw (gwdata, root, a_local, exponent, p);
       mpz_powm_ui (check, root, 3, p);
       success = (mpz_cmp (check, a_local) == 0);
       goto cleanup;
@@ -566,7 +525,7 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
    if (mpz_invert (inverse, exponent, t) == 0)
       goto cleanup;
    mpz_mul (exponent, qpow, inverse);
-   mpz_powm (a_t, a_local, exponent, p);
+   cm_nt_powmod_with_gw (gwdata, a_t, a_local, exponent, p);
    if (mpz_invert (inverse, a_t, p) == 0)
       goto cleanup;
    mpz_mul (a_q, a_local, inverse);
@@ -578,7 +537,7 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
       mpz_set_ui (exponent, 3);
       if (mpz_invert (inverse, exponent, t) == 0)
          goto cleanup;
-      mpz_powm (root_t, a_t, inverse, p);
+      cm_nt_powmod_with_gw (gwdata, root_t, a_t, inverse, p);
    }
 
    /* A non-cube generates the full 3-Sylow subgroup after raising to t. */
@@ -587,16 +546,16 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
    for (mpz_set_ui (candidate, 2); ; mpz_add_ui (candidate, candidate, 1)) {
       if (mpz_cmp (candidate, p) >= 0)
          mpz_set_ui (candidate, 2);
-      mpz_powm (test, candidate, exponent, p);
+      cm_nt_powmod_with_gw (gwdata, test, candidate, exponent, p);
       if (mpz_cmp_ui (test, 1) != 0)
          break;
    }
-   mpz_powm (generator, candidate, t, p);
+   cm_nt_powmod_with_gw (gwdata, generator, candidate, t, p);
 
    /* Lift the base-3 digits of the discrete logarithm in the 3-Sylow
       subgroup, then divide that logarithm by 3 to obtain the root. */
    mpz_ui_pow_ui (power_q, 3, s - 1);
-   mpz_powm (omega, generator, power_q, p);
+   cm_nt_powmod_with_gw (gwdata, omega, generator, power_q, p);
    mpz_mul (omega2, omega, omega);
    mpz_mod (omega2, omega2, p);
    mpz_set (residual, a_q);
@@ -606,7 +565,7 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
    mpz_set_ui (logarithm, 0);
 
    for (j = 0; j < s; j++) {
-      mpz_powm (test, residual, power_q, p);
+      cm_nt_powmod_with_gw (gwdata, test, residual, power_q, p);
       if (mpz_cmp_ui (test, 1) == 0)
          d = 0;
       else if (mpz_cmp (test, omega) == 0)
@@ -633,7 +592,7 @@ bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p)
    if (!mpz_divisible_ui_p (logarithm, 3))
       goto cleanup;
    mpz_divexact_ui (exponent, logarithm, 3);
-   mpz_powm (root_q, generator, exponent, p);
+   cm_nt_powmod_with_gw (gwdata, root_q, generator, exponent, p);
    mpz_mul (root, root_t, root_q);
    mpz_mod (root, root, p);
    mpz_powm_ui (check, root, 3, p);

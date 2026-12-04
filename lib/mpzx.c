@@ -592,6 +592,7 @@ static void mpzx_onefactor_split_mod (mpzx_ptr factor,
    mpzx_t fact, pow, gcd;
    cm_timer_t clock, clock2;
    cm_gw_ctx_t gw_ctx;
+   gwhandle *gwdata;
 
    cm_gw_ctx_init (&gw_ctx);
    cm_timer_start (clock);
@@ -679,9 +680,10 @@ static void mpzx_onefactor_split_mod (mpzx_ptr factor,
          mpz_sub (cube2, cube2, _q);
          mpz_mod (cube2, cube2, p);
 
+         gwdata = cm_gw_ctx_get (&gw_ctx, p);
          if (mpz_sgn (_p) != 0) {
             mpz_set (tmp, _p);
-            cardano_success = cm_nt_mpz_cuberoot (_p, cube1, p);
+            cardano_success = cm_nt_mpz_cuberoot (_p, cube1, gwdata, p);
             if (cardano_success &&
                 mpz_invert (cube1, _p, p) != 0) {
                mpz_neg (_q, tmp);
@@ -692,9 +694,9 @@ static void mpzx_onefactor_split_mod (mpzx_ptr factor,
                cardano_success = false;
          }
          else {
-            cardano_success = cm_nt_mpz_cuberoot (_p, cube1, p);
+            cardano_success = cm_nt_mpz_cuberoot (_p, cube1, gwdata, p);
             if (cardano_success)
-               cardano_success = cm_nt_mpz_cuberoot (_q, cube2, p);
+               cardano_success = cm_nt_mpz_cuberoot (_q, cube2, gwdata, p);
          }
       }
 

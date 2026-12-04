@@ -118,7 +118,8 @@ extern void cm_nt_mpz_tonelli_with_generator_unnormalized (mpz_ptr root, mpz_src
    mpz_srcptr p, unsigned int e, mpz_srcptr q, mpz_srcptr z);
 extern void cm_nt_mpz_tonelli_with_generator (mpz_ptr root, mpz_srcptr a,
    gwhandle *gwdata, unsigned int e, mpz_srcptr q, mpz_srcptr z);
-extern bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a, mpz_srcptr p);
+extern bool cm_nt_mpz_cuberoot (mpz_ptr root, mpz_srcptr a,
+   gwhandle *gwdata, mpz_srcptr p);
 extern void cm_nt_mpz_tree_gcd (mpz_t *gcd, mpz_srcptr n, mpz_t *m,
    int no_m, bool ecm);
 extern bool cm_nt_cget_zz (mpz_ptr out1, mpz_ptr out2, ctype in, ctype omega);
