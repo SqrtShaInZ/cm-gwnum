@@ -35,8 +35,6 @@ gwhandle *cm_gw_ctx_get (cm_gw_ctx_t *ctx, mpz_srcptr p)
 {
    mpz_t modulus;
    giant giant_modulus;
-   size_t string_capacity;
-   char *string;
    int giant_length;
    int setup_error;
 
@@ -50,23 +48,15 @@ gwhandle *cm_gw_ctx_get (cm_gw_ctx_t *ctx, mpz_srcptr p)
 
    mpz_init (modulus);
    mpz_mul_ui (modulus, p, (unsigned long) ZQ);
-   string_capacity = mpz_sizeinbase (modulus, 10) + 2;
-   string = (char *) malloc (string_capacity);
-   if (string == NULL) {
-      fprintf (stderr, "cm_gw_ctx_get: unable to allocate modulus string\n");
-      abort ();
-   }
-   mpz_get_str (string, 10, modulus);
    giant_length = (int) (mpz_sizeinbase (modulus, 2) / 32) + 64;
    giant_modulus = allocgiant (giant_length);
-   ctog (string, giant_modulus);
+   mpztog (modulus, giant_modulus);
 
    gwinit (&ctx->gwdata);
    gwset_maxmulbyconst (&ctx->gwdata, 255);
    gwset_larger_fftlen_count (&ctx->gwdata, 0);
    setup_error = gwsetup_general_mod_giant (&ctx->gwdata, giant_modulus);
    free (giant_modulus);
-   free (string);
    mpz_clear (modulus);
    if (setup_error != 0) {
       char error_text [256];
@@ -117,6 +107,8 @@ int cm_nt_is_prime (cm_gw_ctx_t *ctx, mpz_srcptr n)
          mpz_add_ui (r, r, 1);
          if (mpz_cmp (r, n) == 0) res = 1;
       }
+      mpz_clear (r);
+      mpz_clear (e);
       return res;
    }
    cm_gw_ctx_get (ctx, n);
