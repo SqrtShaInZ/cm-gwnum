@@ -57,7 +57,7 @@ static void test_cuberoot (void)
             mpz_powm (test, a, exponent, p);
             expected = (mpz_cmp_ui (test, 1) == 0);
          }
-         if (cm_nt_mpz_cuberoot (root, a, p) != expected) {
+         if (cm_nt_mpz_cuberoot (root, a, NULL, p) != expected) {
             fprintf (stderr, "Cube root existence check failed for p=%lu, a=%lu\n",
                primes [i], x);
             exit (1);
