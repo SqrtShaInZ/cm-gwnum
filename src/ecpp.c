@@ -35,11 +35,11 @@ int main (int argc, char* argv [])
    evaluate_parameters_ecpp (argc, argv, n, &print, &filename, &verbose,
       &debug, &trust, &check, &phases, &delta, &ecm);
 
-   cm_ecpp_ext (n, CM_MODPOLDIR, filename, getenv ("CM_ECPP_TMPDIR"),
+   int ret = (int) cm_ecpp_ext (n, CM_MODPOLDIR, filename, getenv ("CM_ECPP_TMPDIR"),
       print, trust, check, phases, delta, ecm, verbose, debug);
 
    cm_pari_clear ();
    mpz_clear (n);
 
-   return 0;
+   return ret;
 }
