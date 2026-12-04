@@ -29,7 +29,6 @@ q prime
 #include "cm-impl.h"
 
 #define INI_FFT_SIZE 0 // Increase if trouble
-#define MAX_STRING_LENGTH 131072
 #define SAFE 64 // Careful loops for large base loop.
 #define ROUND_OFF_LIMIT 0.44
 #define ZQ 17586324677945679473ULL // 64 bit prime for Gerbicz EDAC
@@ -40,12 +39,11 @@ q prime
 void small_base_exp ( gwhandle *gwdata, mpz_ptr mr, double db, mpz_srcptr me, mpz_srcptr mn )
 {
     int fft_size = INI_FFT_SIZE;
-    int string_length;
+    int size_hint;
     int g_length;
     int j;
     int zstep;
     unsigned zb = db;
-    char string [MAX_STRING_LENGTH];
     mpz_t zr, zn, zc, zrq;
     gwnum wr, wc;
     giant gr, gn;
@@ -54,13 +52,12 @@ void small_base_exp ( gwhandle *gwdata, mpz_ptr mr, double db, mpz_srcptr me, mp
     mpz_init ( zc );
     mpz_init ( zrq );
     mpz_mul_ui ( zn, mn, ZQ );
-    mpz_get_str ( string, 10, zn );
-    string_length = strlen ( string );
-    zstep = ceil ( sqrt ( string_length ) ) + 1;
+    size_hint = mpz_sizeinbase ( zn, 2 );
+    zstep = ceil ( sqrt ( size_hint ) ) + 1;
     g_length = mpz_sizeinbase ( zn, 2 ) / 32 + 64;
     gr = allocgiant ( g_length * 2 );
     gn = allocgiant ( g_length );
-    ctog ( string, gn );
+    mpztog (zn, gn);
     gwsetmulbyconst ( gwdata, (long) db );
     wr = gwalloc ( gwdata );
     wc = gwalloc ( gwdata );
@@ -126,12 +123,11 @@ void small_base_exp ( gwhandle *gwdata, mpz_ptr mr, double db, mpz_srcptr me, mp
 void medium_base_exp ( gwhandle *gwdata, mpz_ptr mr, double db, mpz_srcptr me, mpz_srcptr mn )
 {
     int fft_size = INI_FFT_SIZE;
-    int string_length;
+    int size_hint;
     int g_length;
     int zstep;
     int j;
     unsigned zb = db;
-    char string [MAX_STRING_LENGTH];
     mpz_t zr, zn, zc, zrq;
     giant gr, gn;
     gwnum wr, wc;
@@ -140,13 +136,12 @@ void medium_base_exp ( gwhandle *gwdata, mpz_ptr mr, double db, mpz_srcptr me, m
     mpz_init ( zc );
     mpz_init ( zrq );
     mpz_mul_ui ( zn, mn, ZQ );
-    mpz_get_str ( string, 10, zn );
-    string_length = strlen ( string );
-    zstep = ceil ( sqrt ( string_length ) ) + 1;
+    size_hint = mpz_sizeinbase ( zn, 2 );
+    zstep = ceil ( sqrt ( size_hint ) ) + 1;
     g_length = mpz_sizeinbase ( zn, 2 ) / 32 + 64;
     gr = allocgiant ( g_length * 2 );
     gn = allocgiant ( g_length );
-    ctog ( string, gn );
+    mpztog (zn, gn);
     wr = gwalloc ( gwdata );
     wc = gwalloc ( gwdata );
     gwerror_checking ( gwdata, 1 );
@@ -205,12 +200,11 @@ void medium_base_exp ( gwhandle *gwdata, mpz_ptr mr, double db, mpz_srcptr me, m
 void large_base_exp ( gwhandle *gwdata, mpz_ptr mr, mpz_srcptr mb, mpz_srcptr me, mpz_srcptr mn )
 {
     int fft_size = INI_FFT_SIZE;
-    int string_length;
+    int size_hint;
     int g_length;
     int j = mpz_sizeinbase ( me, 2 ) - 2;
     int k = j - SAFE;
     int zstep;
-    char string [MAX_STRING_LENGTH];
     mpz_t zr, zb, zn, zc, zrq;
     giant gr, gb, gn;
     gwnum wr, wb, wc;
@@ -221,14 +215,13 @@ void large_base_exp ( gwhandle *gwdata, mpz_ptr mr, mpz_srcptr mb, mpz_srcptr me
     mpz_init ( zrq );
     mpz_mod_ui ( zb, zb, ZQ );
     mpz_mul_ui ( zn, mn, ZQ );
-    mpz_get_str ( string, 10, zn );
-    string_length = strlen ( string );
-    zstep = ceil ( sqrt ( string_length ) ) + 1;
+    size_hint = mpz_sizeinbase ( zn, 2 );
+    zstep = ceil ( sqrt ( size_hint ) ) + 1;
     g_length = mpz_sizeinbase ( zn, 2 ) / 32 + 64;
     gr = allocgiant ( g_length * 2 );
     gb = allocgiant ( g_length );
     gn = allocgiant ( g_length );
-    ctog ( string, gn );
+    mpztog (zn, gn);
     wr = gwalloc ( gwdata );
     wb = gwalloc ( gwdata );
     wc = gwalloc ( gwdata );
